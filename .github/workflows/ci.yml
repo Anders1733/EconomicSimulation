@@ -26,6 +26,12 @@ jobs:
       - name: Test
         run: dotnet test EconomicSimulation.Tests/EconomicSimulation.Tests.csproj --nologo
 
+      # GOD (Gravity-Oriented Development) structural constraints:
+      # gravity rules, mitosis threshold (400 lines), F-tag manifolds.
+      - name: GOD architecture check
+        shell: pwsh
+        run: pwsh -ExecutionPolicy Bypass -File ./tools/god-check.ps1
+
       # Smoke scripts start the app on spare ports (5099/5091), check the API
       # and return a non-zero exit code on failure. Explicit Bypass: runner
       # execution policy must never block the smoke steps.

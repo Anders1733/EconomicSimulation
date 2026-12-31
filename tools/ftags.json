@@ -1,0 +1,121 @@
+{
+  "features": {
+    "money-invariant": {
+      "files": [
+        "Nucleus/State/World.cs",
+        "Nucleus/Money/MoneyLedger.cs",
+        "Nucleus/Money/LedgerEntry.cs",
+        "Nucleus/Engine/SimulationEngine.cs",
+        "Orbits/Persistence/SqliteWorldRepository.Ledger.cs",
+        "EconomicSimulation.Tests/WorldTransferTests.cs",
+        "EconomicSimulation.Tests/MoneyLedgerTests.cs"
+      ],
+      "markers": {
+        "Nucleus/State/World.cs": "Transfer\\(",
+        "Nucleus/Engine/SimulationEngine.cs": "CheckMoneyInvariant"
+      }
+    },
+    "income-tax": {
+      "files": [
+        "Nucleus/Constants/TaxConstants.cs",
+        "Nucleus/Engine/Systems/TaxSystem.cs",
+        "Nucleus/State/Government.cs",
+        "Orbits/Visualization/ApiContracts.cs",
+        "EconomicSimulation.Tests/IncomeTaxTests.cs",
+        "EconomicSimulation.Tests/TaxSystemTests.cs",
+        "wwwroot/i18n.js",
+        "wwwroot/gov.js"
+      ],
+      "markers": {
+        "Nucleus/Constants/TaxConstants.cs": "IncomeTaxFor",
+        "wwwroot/i18n.js": "incomeTaxTitle"
+      }
+    },
+    "job-market": {
+      "files": [
+        "Nucleus/Engine/Systems/JobMarketSystem.cs",
+        "Nucleus/Constants/JobMarketConstants.cs",
+        "EconomicSimulation.Tests/JobMarketPoachTests.cs",
+        "wwwroot/tables.js",
+        "wwwroot/i18n.js"
+      ]
+    },
+    "analytics": {
+      "files": [
+        "Nucleus/Observation/AnalyticsCalculator.cs",
+        "Nucleus/Observation/AnalyticsHistory.cs",
+        "Orbits/Visualization/SimulationHost.cs",
+        "Orbits/Persistence/SqliteWorldRepository.History.cs",
+        "EconomicSimulation.Tests/AnalyticsCalculatorTests.cs",
+        "EconomicSimulation.Tests/AnalyticsHistoryTests.cs",
+        "EconomicSimulation.Tests/AnalyticsHistoryPersistenceTests.cs",
+        "wwwroot/charts.js"
+      ],
+      "markers": {
+        "Nucleus/Observation/AnalyticsCalculator.cs": "Gini"
+      }
+    },
+    "persistence": {
+      "files": [
+        "Nucleus/Ports/IWorldRepository.cs",
+        "Orbits/Persistence/SqliteWorldRepository.cs",
+        "Orbits/Persistence/SqliteWorldRepository.Schema.cs",
+        "Orbits/Persistence/SqliteWorldRepository.Insert.cs",
+        "Orbits/Persistence/SqliteWorldRepository.Load.cs",
+        "Orbits/Persistence/SqliteWorldRepository.Ledger.cs",
+        "Orbits/Persistence/SqliteWorldRepository.History.cs",
+        "Orbits/Persistence/SqliteWorldRepository.Names.cs",
+        "EconomicSimulation.Tests/RepositoryTests.cs",
+        "EconomicSimulation.Tests/LedgerPersistenceTests.cs"
+      ],
+      "markers": {
+        "Nucleus/Ports/IWorldRepository.cs": "interface IWorldRepository"
+      }
+    },
+    "determinism": {
+      "files": [
+        "Nucleus/State/DeterministicRandom.cs",
+        "EconomicSimulation.Tests/DeterministicRandomTests.cs",
+        "EconomicSimulation.Tests/GoldenMasterTests.cs"
+      ]
+    },
+    "government-controls": {
+      "files": [
+        "Nucleus/State/Government.cs",
+        "Nucleus/Engine/Systems/PriceControlSystem.cs",
+        "Nucleus/Engine/Systems/GovContractsSystem.cs",
+        "Nucleus/Engine/Systems/SubsidySystem.cs",
+        "EconomicSimulation.Tests/TaxSystemTests.cs",
+        "EconomicSimulation.Tests/StabilityMechanicsTests.cs",
+        "wwwroot/gov.js"
+      ]
+    },
+    "demography": {
+      "files": [
+        "Nucleus/Engine/Systems/ReproductionSystem.cs",
+        "Nucleus/Constants/DemographyConstants.cs",
+        "EconomicSimulation.Tests/DemographyCapTests.cs"
+      ]
+    },
+    "names": {
+      "files": [
+        "Nucleus/Ports/INameSource.cs",
+        "Orbits/Persistence/NameGenerator.cs",
+        "Orbits/Persistence/SqliteWorldRepository.Names.cs",
+        "EconomicSimulation.Tests/NameGeneratorTests.cs"
+      ],
+      "markers": {
+        "Nucleus/Ports/INameSource.cs": "interface INameSource"
+      }
+    },
+    "web-api": {
+      "files": [
+        "Orbits/Visualization/ApiEndpoints.cs",
+        "Orbits/Visualization/ApiContracts.cs",
+        "wwwroot/wire.js",
+        "wwwroot/index.html",
+        "wwwroot/core.js"
+      ]
+    }
+  }
+}

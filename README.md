@@ -17,19 +17,25 @@ UI будет доступен по адресу **http://localhost:5000**. По
 
 ## Архитектура
 
-> Карта файлов, partial-части и рецепты типовых правок — в [ARCHITECTURE.md](ARCHITECTURE.md).
+> Парадигма GOD (Gravity-Oriented Development): ядро + орбиты. Концепция и правила —
+> в [GOD.md](GOD.md); карта файлов, partial-части и рецепты типовых правок —
+> в [ARCHITECTURE.md](ARCHITECTURE.md).
 
-Один проект, четыре логических слоя (папки):
+Один проект; ядро и орбиты (папки). Направление зависимостей — к ядру; орбиты не зависят
+друг от друга (соединение — через порты ядра, композиционный корень — `Program.cs`):
 
-| Слой | Папка | Ответственность |
+| Зона | Папка | Ответственность |
 |---|---|---|
-| **Domain** | `Domain/` | Сущности мира (`World`, `Resident`, `Business`, `Job`, `Government`, `Cartel`, `ResourceDefinition`), деньги и ресурсы (`Domain/Money/`), все константы модели (`Domain/Constants/`) |
-| **Application** | `Application/` | Движок `SimulationEngine` + 16 систем тика (`Application/Simulation/Systems/`), настройка старта мира (`SimulationBuilder`, `SimulationOptions`, `SimulationDefaults`) |
-| **Infrastructure** | `Infrastructure/` | SQLite-персистентность (`SqliteWorldRepository`, идемпотентные миграции схемы), детерминированный генератор имён (`NameGenerator`) |
-| **Presentation** | `Presentation/Web/` | `SimulationHost` (действия над миром + JSON-снапшоты, всё под `lock`), Minimal API, DTO-контракты |
+| 🪐 **Ядро (Nucleus)** | `Nucleus/` | Состояние мира (`State/`), деньги и ресурсы (`Money/`), константы модели (`Constants/`), движок тика `SimulationEngine` + 16 систем (`Engine/`), наблюдаемость (`Observation/`), сборка мира (`Setup/`), контракты для орбит — порты (`Ports/`) |
+| 🛰️ **Орбита: Визуализация** | `Orbits/Visualization/` | `SimulationHost` (действия над миром + JSON-снапшоты, всё под `lock`), Minimal API, DTO-контракты; фронтенд `wwwroot/` |
+| 🛰️ **Орбита: Персистентность** | `Orbits/Persistence/` | `SqliteWorldRepository` (реализует порт `IWorldRepository`, идемпотентные миграции схемы), генератор имён `NameGenerator` (реализует порт `INameSource`) |
 
-Поток данных: модули UI (`wwwroot/*.js`) → `/api/*` → `SimulationHost` → `SimulationEngine.Tick(world)` /
-`SqliteWorldRepository.Save(world)`.
+Поток данных: модули UI (`wwwroot/*.js`) → `/api/*` → `SimulationHost` (орбита визуализации)
+→ ядро `SimulationEngine.Tick(world)` / порт `IWorldRepository.Save(world)` → реализация
+орбиты `SqliteWorldRepository`.
+
+Ограничения GOD (правила гравитации, митоз ≤ 400 строк, полнота F-тегов) проверяются
+механически: `pwsh tools/god-check.ps1` (запущен в CI).
 
 ## Модель: что происходит за один тик
 
@@ -126,6 +132,7 @@ UI будет доступен по адресу **http://localhost:5000**. По
 ```powershell
 dotnet build                              # сборка
 dotnet test EconomicSimulation.Tests      # юнит- и интеграционные тесты (xUnit)
+pwsh tools/god-check.ps1                  # ограничения GOD: гравитация, митоз, F-теги
 dotnet run                                # запуск с UI
 ```
 

@@ -1,5 +1,6 @@
-using EconomicSimulation.Application.Simulation;
-using EconomicSimulation.Domain;
+﻿using EconomicSimulation.Nucleus.Engine;
+using EconomicSimulation.Nucleus.Observation;
+using EconomicSimulation.Nucleus.State;
 using Xunit;
 
 namespace EconomicSimulation.Tests;

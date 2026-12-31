@@ -1,6 +1,6 @@
-using EconomicSimulation.Domain;
-using EconomicSimulation.Domain.Money;
-using EconomicSimulation.Infrastructure.Persistence;
+﻿using EconomicSimulation.Nucleus.State;
+using EconomicSimulation.Nucleus.Money;
+using EconomicSimulation.Orbits.Persistence;
 
 namespace EconomicSimulation.Tests;
 

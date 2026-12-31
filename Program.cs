@@ -1,9 +1,22 @@
-﻿using EconomicSimulation.Presentation.Web;
+﻿using EconomicSimulation.Orbits.Persistence;
+using EconomicSimulation.Orbits.Visualization;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 SQLitePCL.Batteries_V2.Init();
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddSingleton<SimulationHost>();
+
+// Композиционный корень (GOD): орбиты собираются и «подключаются» к ядру здесь.
+// Ядро знает только о портах (Nucleus.Ports); реализации орбит — Orbits/*.
+builder.Services.AddSingleton<SimulationHost>(sp =>
+{
+    var worldRepo = new SqliteWorldRepository("world.db");
+    var slotRepo = new SqliteWorldRepository("world_slot.db");
+    var names = new NameGenerator(worldRepo.ConnectionString);
+    return new SimulationHost(worldRepo, slotRepo, names,
+        sp.GetRequiredService<ILoggerFactory>());
+});
 
 var app = builder.Build();
 

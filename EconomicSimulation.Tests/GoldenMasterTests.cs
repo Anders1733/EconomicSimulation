@@ -1,8 +1,9 @@
-using EconomicSimulation.Application.Setup;
-using EconomicSimulation.Application.Simulation;
-using EconomicSimulation.Domain;
-using EconomicSimulation.Domain.Money;
-using EconomicSimulation.Infrastructure.Names;
+﻿using EconomicSimulation.Nucleus.Setup;
+using EconomicSimulation.Nucleus.Engine;
+using EconomicSimulation.Nucleus.Observation;
+using EconomicSimulation.Nucleus.State;
+using EconomicSimulation.Nucleus.Money;
+using EconomicSimulation.Orbits.Persistence;
 using Xunit;
 
 namespace EconomicSimulation.Tests;

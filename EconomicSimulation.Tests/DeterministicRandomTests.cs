@@ -1,4 +1,4 @@
-using EconomicSimulation.Domain;
+﻿using EconomicSimulation.Nucleus.State;
 using Xunit;
 
 namespace EconomicSimulation.Tests;
