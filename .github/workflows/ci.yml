@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-test-smoke:
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build
+        run: dotnet build EconomicSimulation.csproj --nologo
+
+      - name: Test
+        run: dotnet test EconomicSimulation.Tests/EconomicSimulation.Tests.csproj --nologo
+
+      # Smoke scripts start the app on spare ports (5099/5091), check the API
+      # and return a non-zero exit code on failure. Explicit Bypass: runner
+      # execution policy must never block the smoke steps.
+      - name: Smoke - businesses and history
+        shell: pwsh
+        run: pwsh -ExecutionPolicy Bypass -File ./smoke-biz.ps1
+
+      - name: Smoke - income tax scale
+        shell: pwsh
+        run: pwsh -ExecutionPolicy Bypass -File ./taxscale-smoke.ps1
+
+      - name: Upload smoke logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-logs
+          path: |
+            biz-smoke.txt
+            smoke-out.txt
+          if-no-files-found: ignore

@@ -1,0 +1,23 @@
+# .NET build artifacts
+bin/
+obj/
+
+# IDE / VS
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Local simulation databases (state of the world)
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Logs
+*.log
+
+# Smoke-test artifacts
+biz-smoke.txt
+smoke-out.txt

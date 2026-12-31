@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Economic Simulation</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>Economic Simulation</h1>
+        <div class="header-status">
+            <span><span data-i18n="header.tick">Тик:</span> <strong id="tick">0</strong></span>
+            <span><span data-i18n="header.autoTick">Авто-тик:</span> <strong id="auto-status">выкл</strong></span>
+            <span class="locale-switch">
+                <select id="locale-switch">
+                    <option value="ru" selected>Русский</option>
+                    <option value="en">English</option>
+                </select>
+            </span>
+        </div>
+    </header>
+
+    <main>
+        <div id="debug-banner" class="debug-banner" style="display:none;">
+            ⚠ <strong><span data-i18n="debug.bannerActive">Активны debug-флаги:</span></strong> <span id="debug-banner-list"></span>
+        </div>
+        <div id="warn-banner" class="debug-banner" style="display:none;">
+            ⚠ <strong><span data-i18n="debug.warnActive">Нарушен денежный инвариант:</span></strong> <span id="warn-banner-list"></span>
+        </div>
+
+        <section class="cards">
+            <div class="card"><div class="label" data-i18n="card.treasury">Казна</div><div class="value" id="treasury">—</div></div>
+            <div class="card">
+                <div class="label" data-i18n="card.residents">Жители</div>
+                <div class="value" id="residents-count">—</div>
+                <div class="sub" id="unemployed-info">—</div>
+            </div>
+            <div class="card">
+                <div class="label" data-i18n="card.businesses">Бизнесы</div>
+                <div class="value" id="businesses-count">—</div>
+                <div class="sub" id="vacancies-info">—</div>
+            </div>
+            <div class="card"><div class="label" data-i18n="card.cartels">Картели</div><div class="value" id="cartels-count">—</div></div>
+            <div class="card"><div class="label" data-i18n="card.avgCapital">Средний капитал</div><div class="value" id="avg-money">—</div></div>
+            <div class="card">
+                <div class="label" data-i18n="card.moneySupply">Денежная масса</div>
+                <div class="value" id="money-supply">—</div>
+                <div class="sub" id="external-info">—</div>
+            </div>
+            <div class="card"><div class="label" data-i18n="card.gini">Джини</div><div class="value" id="gini">—</div><div class="sub" data-i18n="card.giniHint">0 — равенство, 1 — неравенство</div></div>
+            <div class="card"><div class="label" data-i18n="card.unemployment">Безработица</div><div class="value" id="unemployment-rate">—</div></div>
+            <div class="card"><div class="label" data-i18n="card.hhi">Концентрация рынка</div><div class="value" id="market-hhi">—</div><div class="sub" data-i18n="card.hhiHint">1 — монополия, ниже — конкурентнее</div></div>
+            <div class="card"><div class="label" data-i18n="card.priceLevel">Уровень цен</div><div class="value" id="price-level">—</div><div class="sub" data-i18n="card.priceLevelHint">1 — базовые цены</div></div>
+        </section>
+
+        <section class="controls">
+            <button id="btn-tick-1" data-i18n="controls.tick1">Тик +1</button>
+            <button id="btn-tick-10" data-i18n="controls.tick10">Тик +10</button>
+            <button id="btn-tick-100" data-i18n="controls.tick100">Тик +100</button>
+            <button id="btn-auto" class="primary">Запустить авто-тик</button>
+            <label>
+                <span data-i18n="controls.speed">Скорость:</span>
+                <select id="speed">
+                    <option value="1000" data-i18n="controls.speed1">1/сек</option>
+                    <option value="500" selected data-i18n="controls.speed2">2/сек</option>
+                    <option value="200" data-i18n="controls.speed5">5/сек</option>
+                    <option value="100" data-i18n="controls.speed10">10/сек</option>
+                </select>
+            </label>
+            <button id="btn-save" data-i18n="controls.save">Сохранить</button>
+            <button id="btn-load" data-i18n="controls.load">Загрузить</button>
+            <button id="btn-rebuild" class="danger" data-i18n="controls.rebuild">Пересоздать мир</button>
+        </section>
+
+        <section class="tabs">
+            <nav class="tab-nav">
+                <button class="tab active" data-tab="residents" data-i18n="tab.residents">Жители</button>
+                <button class="tab" data-tab="businesses" data-i18n="tab.businesses">Бизнесы</button>
+                <button class="tab" data-tab="resources" data-i18n="tab.resources">Ресурсы</button>
+                <button class="tab" data-tab="market" data-i18n="tab.market">Рынок</button>
+                <button class="tab" data-tab="analytics" data-i18n="tab.analytics">Аналитика</button>
+                <button class="tab" data-tab="government" data-i18n="tab.government">Государство</button>
+                <button class="tab" data-tab="cartels" data-i18n="tab.cartels">Картели</button>
+                <button class="tab" data-tab="ledger" data-i18n="tab.ledger">Журнал</button>
+                <button class="tab" data-tab="settings" data-i18n="tab.settings">Настройки старта</button>
+                <button class="tab" data-tab="debug" data-i18n="tab.debug">Читы</button>
+            </nav>
+
+            <div class="tab-panel active" id="panel-residents">
+                <table id="table-residents">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th data-i18n="th.name">Имя</th>
+                            <th class="num" data-i18n="th.capital">Капитал</th>
+                            <th data-i18n="th.job">Работа</th>
+                            <th data-i18n="th.businesses">Бизнесы</th>
+                            <th class="num" data-i18n="th.children">Дети</th>
+                            <th class="num" data-i18n="th.avgIncome">Ср. доход</th>
+                            <th class="num" data-i18n="th.attentiveness">Внимат.</th>
+                            <th class="num" data-i18n="th.education">Образов.</th>
+                            <th class="num" data-i18n="th.defect">Брак</th>
+                            <th class="num" data-i18n="th.efficiency">Эффект.</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="tab-panel" id="panel-businesses">
+                <table id="table-businesses">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th class="num" data-i18n="th.age">Возраст</th>
+                            <th data-i18n="th.title">Название</th>
+                            <th data-i18n="th.owner">Владелец</th>
+                            <th data-i18n="th.resource">Ресурс</th>
+                            <th class="num" data-i18n="th.price">Цена</th>
+                            <th class="num" data-i18n="th.quality">Качество</th>
+                            <th class="num" data-i18n="th.stock">Склад</th>
+                            <th class="num" data-i18n="th.cash">Cash</th>
+                            <th class="num" data-i18n="th.distress">Дистресс</th>
+                            <th data-i18n="th.workers">Работники</th>
+                            <th data-i18n="th.cartel">Картель</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="tab-panel" id="panel-resources">
+                <table id="table-resources">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th data-i18n="th.title">Название</th>
+                            <th data-i18n="th.type">Тип</th>
+                            <th class="num" data-i18n="th.basePrice">Базовая цена</th>
+                            <th class="num" data-i18n="th.marketPrice">Рыночная цена</th>
+                            <th class="num" data-i18n="th.avgQuality">Ср. качество</th>
+                            <th class="num" data-i18n="th.minMax">Мин / Макс</th>
+                            <th class="num" data-i18n="th.producers">Производителей</th>
+                            <th class="num" data-i18n="th.supply">Склад</th>
+                            <th class="num" data-i18n="th.worldStock">Запас мира</th>
+                            <th data-i18n="th.basicGood">Базовое благо</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="tab-panel" id="panel-market">
+                <div class="ledger-filters" style="margin-bottom:12px;">
+                    <div class="filter-group">
+                        <span class="filter-label" data-i18n="market.filterResource">Ресурс</span>
+                        <select id="market-resource-filter">
+                            <option value="" data-i18n="market.allResources">Все ресурсы</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <span class="filter-label" data-i18n="market.sort">Сортировка</span>
+                        <select id="market-sort">
+                            <option value="quality_desc" data-i18n="market.sortQualityDesc">Качество ↓</option>
+                            <option value="quality_asc" data-i18n="market.sortQualityAsc">Качество ↑</option>
+                            <option value="price_asc" data-i18n="market.sortPriceAsc">Цена ↑</option>
+                            <option value="price_desc" data-i18n="market.sortPriceDesc">Цена ↓</option>
+                            <option value="stock_desc" data-i18n="market.sortStockDesc">Склад ↓</option>
+                        </select>
+                    </div>
+                    <button id="btn-market-apply" class="primary" data-i18n="btn.apply">Применить</button>
+                </div>
+                <table id="table-market">
+                    <thead>
+                        <tr>
+                            <th data-i18n="th.resource">Ресурс</th>
+                            <th data-i18n="th.business">Бизнес</th>
+                            <th data-i18n="th.owner">Владелец</th>
+                            <th class="num" data-i18n="th.price">Цена</th>
+                            <th class="num" data-i18n="th.quality">Качество</th>
+                            <th class="num" data-i18n="th.stock">Склад</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="tab-panel" id="panel-analytics">
+                <h3 data-i18n="analytics.panelTitle">Аналитика во времени</h3>
+                <p class="muted" id="analytics-meta">—</p>
+                <div class="chart-grid">
+                    <div class="chart-block">
+                        <h4 data-i18n="chart.money">Денежная масса</h4>
+                        <canvas id="chart-money" width="640" height="180"></canvas>
+                        <div class="chart-meta" id="chart-money-latest"></div>
+                    </div>
+                    <div class="chart-block">
+                        <h4 data-i18n="chart.unemployment">Безработица, %</h4>
+                        <canvas id="chart-unemployment" width="640" height="180"></canvas>
+                        <div class="chart-meta" id="chart-unemployment-latest"></div>
+                    </div>
+                    <div class="chart-block">
+                        <h4 data-i18n="chart.gini">Коэффициент Джини</h4>
+                        <canvas id="chart-gini" width="640" height="180"></canvas>
+                        <div class="chart-meta" id="chart-gini-latest"></div>
+                    </div>
+                    <div class="chart-block">
+                        <h4 data-i18n="chart.priceLevel">Уровень цен</h4>
+                        <canvas id="chart-price-level" width="640" height="180"></canvas>
+                        <div class="chart-meta" id="chart-price-level-latest"></div>
+                    </div>
+                    <div class="chart-block">
+                        <h4 data-i18n="chart.inflation">Инфляция (Δ уровня цен), %</h4>
+                        <canvas id="chart-inflation" width="640" height="180"></canvas>
+                        <div class="chart-meta" id="chart-inflation-latest"></div>
+                    </div>
+                    <div class="chart-block">
+                        <h4 data-i18n="chart.prices">Цены ресурсов</h4>
+                        <canvas id="chart-prices" width="640" height="180"></canvas>
+                        <div class="chart-legend" id="chart-prices-legend"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-panel" id="panel-government">
+                <h3 data-i18n="gov.budgetTitle">Бюджет государства</h3>
+                <div id="gov-budget"></div>
+                <h3 data-i18n="gov.percentTaxes">Процентные налоги</h3>
+                <div id="tax-controls"></div>
+
+                <h3 data-i18n="gov.incomeTaxTitle">Подоходный налог (прогрессивная шкала)</h3>
+                <div class="grid-form">
+                    <label>
+                        <span data-i18n="gov.incomeTaxFreeMin">Необлагаемый минимум (доход до этой суммы — без налога)</span>
+                        <input type="number" data-gov="incomeTaxFreeMinimum" step="50" min="0">
+                    </label>
+                    <label>
+                        <span data-i18n="gov.incomeTaxBracket10">Верхняя граница ставки 10%</span>
+                        <input type="number" data-gov="incomeTaxBracket10UpTo" step="50" min="0">
+                    </label>
+                    <label>
+                        <span data-i18n="gov.incomeTaxBracket15">Верхняя граница ставки 15%</span>
+                        <input type="number" data-gov="incomeTaxBracket15UpTo" step="50" min="0">
+                    </label>
+                </div>
+
+                <h3 data-i18n="gov.absoluteFees">Абсолютные сборы (за тик)</h3>
+                <div class="grid-form" id="absolute-fees">
+                    <label>
+                        <span data-i18n="gov.utilityResident">Коммуналка с жителя</span>
+                        <input type="number" data-gov="utilityFeePerResident" step="0.5" min="0">
+                    </label>
+                    <label>
+                        <span data-i18n="gov.utilityBusiness">Коммуналка с бизнеса (вода, электричество)</span>
+                        <input type="number" data-gov="utilityFeePerBusiness" step="0.5" min="0">
+                    </label>
+                    <label>
+                        <span data-i18n="gov.perCapita">Подушный налог с жителя</span>
+                        <input type="number" data-gov="perCapitaTaxPerResident" step="0.5" min="0">
+                    </label>
+                    <label>
+                        <span data-i18n="gov.propertyTax">Имущественный налог с бизнеса</span>
+                        <input type="number" data-gov="propertyTaxPerBusiness" step="0.5" min="0">
+                    </label>
+                </div>
+
+                <h3 data-i18n="gov.subsidies">Субсидии (за тик)</h3>
+                <div class="grid-form">
+                    <label>
+                        <span data-i18n="gov.residentSubsidy">Пособие жителю</span>
+                        <input type="number" data-gov="residentSubsidyPerTick" step="0.5" min="0">
+                    </label>
+                    <label>
+                        <span data-i18n="gov.unemploymentBenefit">Пособие по безработице</span>
+                        <input type="number" data-gov="unemploymentBenefit" step="0.5" min="0">
+                    </label>
+                    <label>
+                        <span data-i18n="gov.businessSubsidy">Субсидия бизнесу</span>
+                        <input type="number" data-gov="businessSubsidyPerTick" step="0.5" min="0">
+                    </label>
+                </div>
+
+                <h3 data-i18n="gov.contractsTitle">Госзаказ</h3>
+                <div class="grid-form">
+                    <label>
+                        <span data-i18n="gov.contractInterval">Период госзаказа, тиков (0 — выкл)</span>
+                        <input type="number" data-gov="govContractIntervalTicks" step="1" min="0">
+                    </label>
+                    <label>
+                        <span data-i18n="gov.contractBudget">Бюджет госзаказа на сектор</span>
+                        <input type="number" data-gov="govContractBudgetPerSector" step="10" min="0">
+                    </label>
+                </div>
+
+                <h3 data-i18n="gov.jobMarket">Регулирование рынка труда</h3>
+                <div class="grid-form">
+                    <label>
+                        <span data-i18n="gov.minimumWage">Минимальная зарплата</span>
+                        <input type="number" data-gov="minimumWage" step="1" min="0">
+                    </label>
+                </div>
+
+                <h3 data-i18n="gov.regulation">Регуляторная нагрузка</h3>
+                <div class="grid-form">
+                    <label>
+                        <span data-i18n="gov.opexMultiplier">Множитель накладных расходов (госмонополия)</span>
+                        <input type="number" data-gov="operatingCostMultiplier" step="0.1" min="0">
+                    </label>
+                </div>
+
+                <h3 data-i18n="gov.businessDemography">Бизнес и демография</h3>
+                <div class="grid-form">
+                    <label>
+                        <span data-i18n="gov.businessCreationCost">Стоимость создания бизнеса</span>
+                        <input type="number" data-gov="businessCreationCost" step="10" min="0">
+                    </label>
+                    <label>
+                        <span data-i18n="gov.childCost">Стоимость ребёнка (× средний доход)</span>
+                        <input type="number" data-gov="childCostIncomeMultiplier" step="0.5" min="0">
+                    </label>
+                    <label>
+                        <span data-i18n="gov.maxChildren">Макс. детей на жителя (0 — выкл)</span>
+                        <input type="number" data-gov="maxChildrenPerResident" step="1" min="0">
+                    </label>
+                    <label>
+                        <span data-i18n="gov.maxResidents">Макс. жителей (0 — без ограничения)</span>
+                        <input type="number" data-gov="maxResidents" step="10" min="0">
+                    </label>
+                </div>
+
+                <h3 data-i18n="gov.tech">Технологии</h3>
+                <div class="grid-form">
+                    <label>
+                        <span data-i18n="gov.techGrowth">Технологический рост (качество / тик)</span>
+                        <input type="number" data-gov="technologicalGrowthRate" step="0.001" min="0">
+                    </label>
+                </div>
+
+                <h3 data-i18n="gov.priceCaps">Ценовые ограничения</h3>
+                <table id="table-price-control">
+                    <thead>
+                        <tr>
+                            <th data-i18n="th.resource">Ресурс</th>
+                            <th class="num" data-i18n="th.basePrice">Базовая цена</th>
+                            <th class="num" data-i18n="th.floor">Мин. цена (floor)</th>
+                            <th class="num" data-i18n="th.ceiling">Макс. цена (ceiling)</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="tab-panel" id="panel-cartels">
+                <h3 data-i18n="cartel.createTitle">Создать картель</h3>
+                <div class="inline-form">
+                    <input type="text" id="cartel-name" data-i18n-placeholder="cartel.namePlaceholder" placeholder="Название">
+                    <input type="number" id="cartel-mult" data-i18n-placeholder="cartel.multPlaceholder" placeholder="Множитель цены" step="0.05" value="1.2">
+                    <button id="btn-cartel-create" data-i18n="btn.create">Создать</button>
+                </div>
+
+                <h3 data-i18n="cartel.joinTitle">Вступить в картель</h3>
+                <div class="inline-form">
+                    <input type="number" id="cartel-join-cartel-id" data-i18n-placeholder="cartel.cartelIdPlaceholder" placeholder="ID картеля">
+                    <input type="number" id="cartel-join-business-id" data-i18n-placeholder="cartel.businessIdPlaceholder" placeholder="ID бизнеса">
+                    <button id="btn-cartel-join" data-i18n="btn.join">Вступить</button>
+                </div>
+
+                <h3 data-i18n="cartel.leaveTitle">Выйти из картеля</h3>
+                <div class="inline-form">
+                    <input type="number" id="cartel-leave-business-id" data-i18n-placeholder="cartel.businessIdPlaceholder" placeholder="ID бизнеса">
+                    <button id="btn-cartel-leave" data-i18n="btn.leave">Выйти</button>
+                </div>
+
+                <h3 data-i18n="cartel.listTitle">Список картелей</h3>
+                <table id="table-cartels">
+                    <thead>
+                        <tr><th>ID</th><th data-i18n="th.title">Название</th><th class="num" data-i18n="th.mult">Множитель</th><th data-i18n="th.members">Участники</th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="tab-panel" id="panel-ledger">
+                <div class="ledger-mode-switch">
+                    <button id="btn-ledger-mode-money" class="primary" data-i18n="ledger.modeMoney">Деньги</button>
+                    <button id="btn-ledger-mode-resources" data-i18n="ledger.modeResources">Ресурсы</button>
+                </div>
+
+                <div id="ledger-money-section">
+                    <div class="ledger-summary" id="ledger-summary">
+                        <div class="summary-item">
+                            <span class="summary-label" data-i18n="ledger.summaryTick">Тик</span>
+                            <span class="summary-value" id="ledger-summary-tick">—</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="summary-label" data-i18n="ledger.summaryMs">Денежная масса</span>
+                            <span class="summary-value" id="ledger-summary-ms">—</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="summary-label" data-i18n="ledger.summaryCurrent">Записей за тик</span>
+                            <span class="summary-value" id="ledger-summary-current">—</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="summary-label" data-i18n="ledger.summaryTotal">Записей всего</span>
+                            <span class="summary-value" id="ledger-summary-total">—</span>
+                        </div>
+                    </div>
+
+                    <div class="ledger-breakdown" id="ledger-breakdown"></div>
+
+                    <div class="ledger-filters">
+                        <div class="filter-group">
+                            <span class="filter-label" data-i18n="ledger.from">С тика</span>
+                            <input type="number" id="ledger-from" min="0" placeholder="0">
+                        </div>
+                        <div class="filter-group">
+                            <span class="filter-label" data-i18n="ledger.to">По тик</span>
+                            <input type="number" id="ledger-to" min="0" placeholder="∞">
+                        </div>
+                        <div class="filter-group">
+                            <span class="filter-label" data-i18n="ledger.account">Аккаунт</span>
+                            <div id="ledger-account-ms"></div>
+                        </div>
+                        <div class="filter-group">
+                            <span class="filter-label" data-i18n="ledger.reason">Причина</span>
+                            <div id="ledger-reason-ms"></div>
+                        </div>
+                        <div class="filter-group">
+                            <span class="filter-label" data-i18n="ledger.limit">Лимит</span>
+                            <select id="ledger-limit">
+                                <option value="100">100</option>
+                                <option value="500" selected>500</option>
+                                <option value="2000">2000</option>
+                                <option value="10000">10000</option>
+                            </select>
+                        </div>
+                        <button id="btn-ledger-apply" class="primary" data-i18n="btn.apply">Применить</button>
+                        <button id="btn-ledger-reset" data-i18n="btn.reset">Сбросить</button>
+                    </div>
+
+                    <div class="ledger-meta" id="ledger-meta"></div>
+
+                    <table id="table-ledger">
+                        <thead>
+                            <tr>
+                                <th class="num" data-i18n="th.tick">Тик</th>
+                                <th data-i18n="th.from">Откуда</th>
+                                <th></th>
+                                <th data-i18n="th.to">Куда</th>
+                                <th class="num" data-i18n="th.amount">Сумма</th>
+                                <th data-i18n="th.reason">Причина</th>
+                                <th data-i18n="th.source">Система</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div id="ledger-resources-section" style="display:none;">
+                    <div class="ledger-summary" id="res-ledger-summary">
+                        <div class="summary-item">
+                            <span class="summary-label" data-i18n="ledger.summaryTick">Тик</span>
+                            <span class="summary-value" id="res-ledger-summary-tick">—</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="summary-label" data-i18n="ledger.summaryCurrent">Записей за тик</span>
+                            <span class="summary-value" id="res-ledger-summary-current">—</span>
+                        </div>
+                        <div class="summary-item">
+                            <span class="summary-label" data-i18n="ledger.summaryTotal">Записей всего</span>
+                            <span class="summary-value" id="res-ledger-summary-total">—</span>
+                        </div>
+                    </div>
+
+                    <div class="ledger-breakdown" id="res-ledger-breakdown"></div>
+
+                    <div class="ledger-filters">
+                        <div class="filter-group">
+                            <span class="filter-label" data-i18n="ledger.from">С тика</span>
+                            <input type="number" id="res-ledger-from" min="0" placeholder="0">
+                        </div>
+                        <div class="filter-group">
+                            <span class="filter-label" data-i18n="ledger.to">По тик</span>
+                            <input type="number" id="res-ledger-to" min="0" placeholder="∞">
+                        </div>
+                        <div class="filter-group">
+                            <span class="filter-label" data-i18n="ledger.business">Бизнес</span>
+                            <div id="res-ledger-business-ms"></div>
+                        </div>
+                        <div class="filter-group">
+                            <span class="filter-label" data-i18n="ledger.resource">Ресурс</span>
+                            <div id="res-ledger-resource-ms"></div>
+                        </div>
+                        <div class="filter-group">
+                            <span class="filter-label" data-i18n="ledger.reason">Причина</span>
+                            <div id="res-ledger-reason-ms"></div>
+                        </div>
+                        <div class="filter-group">
+                            <span class="filter-label" data-i18n="ledger.limit">Лимит</span>
+                            <select id="res-ledger-limit">
+                                <option value="100">100</option>
+                                <option value="500" selected>500</option>
+                                <option value="2000">2000</option>
+                                <option value="10000">10000</option>
+                            </select>
+                        </div>
+                        <button id="btn-res-ledger-apply" class="primary" data-i18n="btn.apply">Применить</button>
+                        <button id="btn-res-ledger-reset" data-i18n="btn.reset">Сбросить</button>
+                    </div>
+
+                    <div class="ledger-meta" id="res-ledger-meta"></div>
+
+                    <table id="table-resource-ledger">
+                        <thead>
+                            <tr>
+                                <th class="num" data-i18n="th.tick">Тик</th>
+                                <th data-i18n="th.business">Бизнес</th>
+                                <th data-i18n="th.resource">Ресурс</th>
+                                <th class="num" data-i18n="th.delta">Изменение</th>
+                                <th data-i18n="th.reason">Причина</th>
+                                <th data-i18n="th.source">Система</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+
+                    <div class="inline-form" style="margin-top:12px;">
+                        <button id="btn-clear-resource-ledger" data-i18n="btn.clearResLedger">Очистить журнал ресурсов</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-panel" id="panel-settings">
+                <h3 data-i18n="settings.title">Параметры запуска симуляции</h3>
+                <p class="muted" style="margin-top:0;" data-i18n="settings.note">
+                    Эти параметры применяются только при пересоздании мира. Текущее состояние мира они не меняют.
+                </p>
+                <div class="grid-form">
+                    <label>
+                        <span data-i18n="settings.residents">Стартовых жителей</span>
+                        <input type="number" id="settings-residents" min="1" max="10000" step="1" value="20">
+                    </label>
+                    <label>
+                        <span data-i18n="settings.businesses">Стартовых бизнесов</span>
+                        <input type="number" id="settings-businesses" min="0" max="1000" step="1" value="3">
+                    </label>
+                    <label>
+                        <span data-i18n="settings.money">Стартовый капитал жителя</span>
+                        <input type="number" id="settings-money" min="0" step="10" value="50">
+                    </label>
+                    <label>
+                        <span data-i18n="settings.treasury">Стартовая казна</span>
+                        <input type="number" id="settings-treasury" min="0" step="100" value="1000">
+                    </label>
+                </div>
+                <div class="inline-form" style="margin-top:8px;">
+                    <button id="btn-settings-rebuild" class="primary" data-i18n="btn.settingsRebuild">Пересоздать мир с этими настройками</button>
+                </div>
+            </div>
+
+            <div class="tab-panel" id="panel-debug">
+                <h3 data-i18n="debug.moneyTitle">Деньги из воздуха</h3>
+                <div class="inline-form">
+                    <input type="number" id="treasury-amount" data-i18n-placeholder="debug.amountPlaceholder" placeholder="Сумма" step="1" value="100">
+                    <button id="btn-treasury-add" data-i18n="btn.treasuryAdd">Пополнить казну (эмиссия)</button>
+                    <button id="btn-treasury-take" data-i18n="btn.treasuryTake">Изъять из казны (сжигание)</button>
+                </div>
+
+                <h3 data-i18n="debug.giftTitle">Подарок жителю</h3>
+                <div class="inline-form">
+                    <input type="number" id="gift-resident-id" data-i18n-placeholder="debug.giftIdPlaceholder" placeholder="ID жителя">
+                    <input type="number" id="gift-amount" data-i18n-placeholder="debug.amountPlaceholder" placeholder="Сумма" step="1" value="50">
+                    <button id="btn-gift" data-i18n="btn.give">Подарить</button>
+                </div>
+
+                <h3 data-i18n="debug.worldTitle">Управление миром</h3>
+                <div class="inline-form">
+                    <button id="btn-seed" data-i18n="btn.seed">Засеять имена</button>
+                    <button id="btn-clear-ledger" data-i18n="btn.clearLedger">Очистить журнал</button>
+                </div>
+
+                <h3 data-i18n="debug.disableTitle">Отключение систем (debug)</h3>
+                <div class="grid-form checkboxes">
+                    <label>
+                        <input type="checkbox" data-debug="disableProduction">
+                        <span data-i18n="debug.disableProduction">Отключить производство</span>
+                    </label>
+                    <label>
+                        <input type="checkbox" data-debug="disableConsumption">
+                        <span data-i18n="debug.disableConsumption">Отключить потребление</span>
+                    </label>
+                    <label>
+                        <input type="checkbox" data-debug="disableJobMarket">
+                        <span data-i18n="debug.disableJobMarket">Отключить рынок труда (найм / увольнение)</span>
+                    </label>
+                    <label>
+                        <input type="checkbox" data-debug="disableBusinessDecisions">
+                        <span data-i18n="debug.disableBusinessDecisions">Отключить открытие / закрытие бизнесов</span>
+                    </label>
+                    <label>
+                        <input type="checkbox" data-debug="disableBankruptcy">
+                        <span data-i18n="debug.disableBankruptcy">Отключить банкротство</span>
+                    </label>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast" class="toast"></div>
+    <script src="i18n.js"></script>
+    <script src="core.js"></script>
+    <script src="multiselect.js"></script>
+    <script src="charts.js"></script>
+    <script src="tables.js"></script>
+    <script src="gov.js"></script>
+    <script src="ledger.js"></script>
+    <script src="actions.js"></script>
+    <script src="wire.js"></script>
+</body>
+</html>
